@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Ağaç Veri Yapısı Lab Uygulamaları</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Düzen: üst çubuk + sekme/araç satırı + (ağaç sahnesi | açıklama, kod, veri yapısı); tek ekran */
+:root{--bg:#eef0f5;--panel:#fff;--ink:#141d33;--muted:#5c667d;--line:#d6dbe6;--accent:#1f3a8a;--on-accent:#fff;--gold:#e8a900;--gold-soft:#fff1c2;
+--stack:#dbe8fd;--stack-line:#2f6fd0;--done:#d3efd7;--done-line:#23813b;--del:#fbdada;--del-line:#c22f2f;--code:#f4f5f9;
+--fd:"Space Grotesk",system-ui,sans-serif;--fb:Inter,system-ui,sans-serif;--fm:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--panel:#172036;--ink:#e8ecf7;--muted:#9aa5bf;--line:#2c3854;--accent:#8eaaff;--on-accent:#0e1424;--gold:#ffc83d;--gold-soft:#4a3b0c;
+--stack:#1d3763;--stack-line:#6ea6ff;--done:#17432a;--done-line:#53cb77;--del:#4d1f26;--del-line:#ff7b7b;--code:#10182b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1424;--panel:#172036;--ink:#e8ecf7;--muted:#9aa5bf;--line:#2c3854;--accent:#8eaaff;--on-accent:#0e1424;--gold:#ffc83d;--gold-soft:#4a3b0c;
+--stack:#1d3763;--stack-line:#6ea6ff;--done:#17432a;--done-line:#53cb77;--del:#4d1f26;--del-line:#ff7b7b;--code:#10182b;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--fb)}
+#app{height:100%;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-width:0}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font:700 18px var(--fd);background:none;border:0;padding:0}
+.brand small{font:500 12px var(--fb);color:var(--muted);margin-left:8px}
+nav,.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav{margin-left:auto}
+nav button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.bar{display:flex;gap:8px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:7px}
+.tabs button{font-weight:500}
+.tabs button[aria-selected="true"]{background:var(--gold-soft);border-color:var(--gold);font-weight:700}
+.src{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.src label{color:var(--muted)}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,32vw,460px);gap:10px}
+.left,.right{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+#extra{padding:7px 10px;display:flex;flex-direction:column;gap:5px}
+.stage{flex:1;min-height:180px;position:relative}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{position:absolute;left:10px;bottom:6px;display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);pointer-events:none}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid;margin-right:4px;vertical-align:-1px}
+#out{padding:6px 10px;min-height:46px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;max-height:92px;overflow:auto}
+#out b{margin-right:4px}
+.chip{font:600 13px var(--fm);border:1.5px solid var(--done-line);background:var(--done);border-radius:5px;padding:1px 8px;min-width:30px;text-align:center}
+.chip.last{border-color:var(--gold);background:var(--gold-soft)}
+.chip.plain{border-color:var(--line);background:var(--code)}
+.ctr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ctr button{min-width:38px}
+#range{flex:1;min-width:90px;accent-color:var(--accent)}
+#count{font:13px var(--fm);color:var(--muted);font-variant-numeric:tabular-nums}
+#explain{padding:9px 12px;height:158px;flex:none;overflow:auto;border-left:4px solid var(--gold)}
+#explain h2{font:700 15px var(--fd);margin:0 0 4px}
+#explain p{margin:0 0 4px}
+#code{flex:0 1 auto;min-height:90px;overflow:auto;background:var(--code);padding:6px 0;font:12px/1.62 var(--fm)}
+#code div{white-space:pre;padding:0 10px;border-left:3px solid transparent}
+#code div.on{background:var(--gold-soft);border-left-color:var(--gold);font-weight:600}
+#state{flex:1 1 0;min-height:96px;overflow:auto;padding:8px 12px}
+#state h3{font:600 12px var(--fb);color:var(--muted);margin:0 0 5px}
+.stk{display:flex;flex-direction:column;gap:3px}
+.stk div{font:12px var(--fm);border:1px solid var(--stack-line);background:var(--stack);border-radius:4px;padding:2px 8px;display:flex;justify-content:space-between;gap:8px}
+.stk div:first-child{border-width:2px;font-weight:600}
+.stk span{font-family:var(--fb);color:var(--muted)}
+.queue{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.queue .chip{border-color:var(--stack-line);background:var(--stack)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0}
+dt{color:var(--muted)}dd{margin:0;font:600 12.5px var(--fm);overflow-wrap:anywhere}
+.arr{display:flex;gap:6px;align-items:center;overflow-x:auto}
+.arr>b{width:84px;flex:none;font-size:12.5px}
+.arr span{font:600 13px var(--fm);min-width:30px;text-align:center;border:1.5px solid var(--line);border-radius:5px;padding:2px 6px;flex:none}
+.arr span.off{opacity:.32}
+.arr span.root{background:var(--gold-soft);border-color:var(--gold)}
+.arr span.l{background:var(--stack);border-color:var(--stack-line)}
+.arr span.r{background:var(--done);border-color:var(--done-line)}
+.key{display:flex;gap:14px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.ops{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ops input{width:170px;font-family:var(--fm)}
+.ops .sep{color:var(--muted);margin-left:8px;font-size:12.5px}
+.hint{font-size:12px;color:var(--muted)}
+.err{color:var(--del-line);font-weight:600;min-height:1.3em}
+table{border-collapse:collapse;width:100%;font:11.5px var(--fm)}
+th,td{border:1px solid var(--line);padding:2px 6px;text-align:left;vertical-align:top}
+th{font:600 11px var(--fb);color:var(--muted)}
+tbody tr:last-child{background:var(--gold-soft)}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+/* SVG */
+.edge{stroke:var(--muted);stroke-width:1.8}
+.edge.hi{stroke:var(--stack-line);stroke-width:4}
+.node circle{fill:var(--panel);stroke:var(--ink);stroke-width:1.8}
+.node text{fill:var(--ink);font:700 15px var(--fm);text-anchor:middle;dominant-baseline:central}
+.node.stack circle{fill:var(--stack);stroke:var(--stack-line)}
+.node.done circle,.node.found circle{fill:var(--done);stroke:var(--done-line);stroke-width:2.6}
+.node.new circle,.node.succ circle{fill:var(--gold-soft);stroke:var(--gold);stroke-width:3}
+.node.del circle{fill:var(--del);stroke:var(--del-line);stroke-width:3}
+.ring{fill:none;stroke:var(--gold);stroke-width:4;stroke-dasharray:7 4}
+.badge rect{fill:var(--accent);stroke:none}
+.badge text{fill:var(--on-accent);font:700 11px var(--fb)}
+.node.click{cursor:pointer}
+.empty{fill:var(--muted);font:15px var(--fb);text-anchor:middle}
+/* Ana sayfa */
+#home{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;gap:22px;width:100%;max-width:1240px;margin:0 auto}
+#home h1{font:700 clamp(26px,4vw,42px)/1.15 var(--fd);margin:0;text-wrap:balance}
+#home>p{margin:0;color:var(--muted);max-width:65ch}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.cards{grid-template-columns:minmax(0,1fr)}}
+.cards button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:16px;border-radius:10px;white-space:normal}
+.cards strong{font:700 19px var(--fd)}
+.cards em{font-style:normal;font-size:12px;color:var(--accent);font-weight:600}
+.cards svg{width:100%;height:130px}
+.cards span{color:var(--muted)}
+/* Pencere */
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(680px,94vw);max-height:92vh}
+dialog::backdrop{background:#0008}
+dialog h2{font:700 18px var(--fd);margin:0 0 6px}
+dialog .f{display:flex;flex-direction:column;gap:8px}
+dialog textarea,dialog input{font-family:var(--fm);width:100%}
+dialog .prev{height:260px;border:1px dashed var(--line);border-radius:8px}
+dialog .prev svg{width:100%;height:100%}
+.ghost{cursor:pointer}.ghost circle{fill:var(--code);stroke:var(--muted);stroke-dasharray:4 3}.ghost text{fill:var(--muted);font:600 16px var(--fb);text-anchor:middle;dominant-baseline:central}
+.ghost line{stroke:var(--line);stroke-dasharray:4 3}
+@media (max-width:900px),(max-height:520px){
+ #app{height:auto;min-height:100%}
+ .grid{grid-template-columns:minmax(0,1fr);flex:none}
+ .stage{height:360px;flex:none}
+ #code{flex:none}#state{flex:none;max-height:260px}
+}
+@media (max-height:720px) and (min-width:901px){
+ #explain{height:128px;font-size:13px}
+ #code{font-size:11.5px;line-height:1.5}
+ .legend{font-size:11px}
+}
+</style>
+<div id="app">
+<header>
+  <button class="brand" data-go="">Ağaç Veri Yapısı Lab Uygulamaları<small>BIL231 Algoritmalar · Lab 8</small></button>
+  <nav id="nav" aria-label="Bölümler"></nav>
+</header>
+<main id="home">
+  <h1>Ağaçlarda adım adım pratik</h1>
+  <p>Bir bölüm seçin. Her adımda algoritmanın ne yaptığını, hangi kod satırında olduğunu ve yığın ya da kuyrukta ne beklediğini görürsünüz. Lab sorusundaki ağaçla başlayın, sonra rastgele veya kendi ağacınızla deneyin.</p>
+  <div class="cards" id="cards"></div>
+</main>
+<div class="bar" id="bar" hidden><div class="tabs" id="tabs" role="tablist"></div><div class="src" id="src"></div></div>
+<main class="grid" id="lab" hidden>
+  <section class="left">
+    <div class="card" id="extra" hidden></div>
+    <div class="card stage"><svg id="svg" role="img" aria-label="Ağaç çizimi"></svg><div class="legend" id="legend"></div></div>
+    <div class="card" id="out" aria-live="polite"></div>
+    <div class="ctr">
+      <button id="bFirst" title="Başa dön" aria-label="Başa dön">⏮</button>
+      <button id="bPrev" title="Önceki adım (←)" aria-label="Önceki adım">◀ Geri</button>
+      <button id="bPlay" class="pri" title="Oynat / durdur (boşluk)">▶ Oynat</button>
+      <button id="bNext" title="Sonraki adım (→)" aria-label="Sonraki adım">İleri ▶</button>
+      <button id="bJump"></button>
+      <button id="bLast" title="Sona git" aria-label="Sona git">⏭</button>
+      <input type="range" id="range" min="0" value="0" aria-label="Adım">
+      <span id="count"></span>
+      <select id="speed" aria-label="Oynatma hızı"><option value="2200">Yavaş</option><option value="1300" selected>Orta</option><option value="600">Hızlı</option></select>
+    </div>
+  </section>
+  <aside class="right">
+    <div class="card" id="explain" aria-live="polite"></div>
+    <div class="card" id="code"></div>
+    <div class="card" id="state"></div>
+  </aside>
+</main>
+</div>
+<dialog id="dlg"></dialog>
+<script>
+(()=>{"use strict";
+/* ===== Ağaç çekirdeği (arayüzden bağımsız) ===== */
+let kimlik = 0;
+const dugum = (k, l = null, r = null) => ({ id: ++kimlik, k, l, r });
+const kopya = t => t && ({ id: t.id, k: t.k, l: kopya(t.l), r: kopya(t.r) });
+const pre = t => t ? [t.k, ...pre(t.l), ...pre(t.r)] : [];
+const ino = t => t ? [...ino(t.l), t.k, ...ino(t.r)] : [];
+const post = t => t ? [...post(t.l), ...post(t.r), t.k] : [];
+const ayna = t => t ? [t.k, ...ayna(t.r), ...ayna(t.l)] : [];
+const seviye = t => { const q = t ? [t] : [], c = []; while (q.length) { const u = q.shift(); c.push(u.k); if (u.l) q.push(u.l); if (u.r) q.push(u.r); } return c; };
+const yukseklik = t => t ? 1 + Math.max(yukseklik(t.l), yukseklik(t.r)) : -1;
+const adet = t => t ? 1 + adet(t.l) + adet(t.r) : 0;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const liste = a => a.length ? a.map(esc).join(" ") : "–";
+
+/* Seviye sırası: "G, D, B, -, A" (boş çocuk için -) */
+function seviyedenAgac(metin) {
+  const p = metin.split(/[\s,;]+/).filter(Boolean);
+  const bos = x => x === undefined || x === "-" || x.toLowerCase() === "null";
+  if (!p.length) throw Error("En az bir düğüm yazın.");
+  if (bos(p[0])) throw Error("Kök boş olamaz.");
+  const gorulen = new Set();
+  const yap = x => { if (x.length > 3) throw Error(`"${x}" çok uzun; anahtarlar en fazla 3 karakter olabilir.`);
+    if (gorulen.has(x)) throw Error(`"${x}" iki kez kullanılmış; her anahtar farklı olmalı.`); gorulen.add(x); return dugum(x); };
+  const kok = yap(p[0]), q = [kok]; let i = 1;
+  while (q.length && i < p.length) { const u = q.shift();
+    for (const yon of ["l", "r"]) { const x = p[i++]; if (!bos(x)) { u[yon] = yap(x); q.push(u[yon]); } } }
+  if (p.slice(i).some(x => !bos(x))) throw Error("Bazı anahtarların bağlanacağı bir ebeveyn yok. Boş çocukların yerini kontrol edin.");
+  if (gorulen.size > 25) throw Error("En fazla 25 düğüm kullanın.");
+  if (yukseklik(kok) > 6) throw Error("Ağacın yüksekliği en fazla 6 olabilir.");
+  return kok;
+}
+function agactanSeviye(t) {
+  const q = [t], c = [];
+  while (q.length) { const u = q.shift(); if (!u) { c.push("-"); continue; } c.push(u.k); q.push(u.l, u.r); }
+  while (c[c.length - 1] === "-") c.pop();
+  return c.join(", ");
+}
+const rast = n => Math.floor(Math.random() * n);
+const karistir = a => { for (let i = a.length - 1; i > 0; i--) { const j = rast(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function rastgeleAgac(n, maxD = 4) {
+  const harf = karistir("ABCDEFGHIJKLMNOPRSTUVYZ".split("")).slice(0, n);
+  const kok = dugum(harf[0]), yer = [[kok, "l", 1], [kok, "r", 1]];
+  for (let i = 1; i < n; i++) { const [p, y, d] = yer.splice(rast(yer.length), 1)[0]; p[y] = dugum(harf[i]); if (d < maxD) yer.push([p[y], "l", d + 1], [p[y], "r", d + 1]); }
+  return kok;
+}
+function bstEkleSessiz(t, k) { if (!t) return dugum(k); let u = t; for (;;) { if (k === u.k) return t; const y = k < u.k ? "l" : "r"; if (!u[y]) { u[y] = dugum(k); return t; } u = u[y]; } }
+const bstKur = ks => ks.reduce(bstEkleSessiz, null);
+function rastgeleBST() { for (;;) { const s = new Set(); while (s.size < 9) s.add(10 + rast(90)); const ks = [...s]; if (yukseklik(bstKur(ks)) <= 4) return ks; } }
+
+/* ===== Gezinme adımları ===== */
+const GEZ = {
+  pre:  { ad: "Pre-order",  kural: "Kök → Sol → Sağ", fn: "preorder", sira: [["v", 3], ["l", 4], ["r", 5]], ret: 5, f: pre,
+    kod: ["preorder(t):", "  if t == NULL: return", "  ziyaret(t)", "  preorder(t.sol)", "  preorder(t.sağ)"] },
+  in:   { ad: "In-order",   kural: "Sol → Kök → Sağ", fn: "inorder", sira: [["l", 3], ["v", 4], ["r", 5]], ret: 5, f: ino,
+    kod: ["inorder(t):", "  if t == NULL: return", "  inorder(t.sol)", "  ziyaret(t)", "  inorder(t.sağ)"] },
+  post: { ad: "Post-order", kural: "Sol → Sağ → Kök", fn: "postorder", sira: [["l", 3], ["r", 4], ["v", 5]], ret: 5, f: post,
+    kod: ["postorder(t):", "  if t == NULL: return", "  postorder(t.sol)", "  postorder(t.sağ)", "  ziyaret(t)"] },
+  f:    { ad: "f(t) fonksiyonu", kural: "Kök → Sağ → Sol", fn: "f", sira: [["v", 3], ["r", 4], ["l", 5]], ret: 6, f: ayna,
+    kod: ["void f(Node* t) {", "    if (!t) return;", "    cout << t->key << \" \";", "    f(t->right);", "    f(t->left);", "}"] },
+};
+const YON = { l: "sol", r: "sağ", v: "ziyaret" };
+
+function gezinmeAdimlari(kok, tur) {
+  const G = GEZ[tur], F = [], yigin = [], cikti = [], gezildi = new Map();
+  const ekle = (cur, line, title, text, ek = {}) => {
+    const cls = {};
+    yigin.forEach(y => cls[y.n.id] = "stack"); gezildi.forEach((_, id) => cls[id] = "done");
+    F.push({ tree: kok, cls, badge: Object.fromEntries(gezildi), cur: cur && cur.id, line, title, text, hi: yigin.map(y => y.n.id),
+      out: { ad: G.ad + " çıktısı", a: [...cikti] },
+      side: `<h3>Çağrı yığını (en üstteki şu an çalışan çağrı)</h3>` + (yigin.length ? `<div class="stk">${[...yigin].reverse().map(y => `<div>${G.fn}(${esc(y.n.k)})<span>${y.durum}</span></div>`).join("")}</div>` : `<p class="hint">Yığın boş.</p>`), ...ek });
+  };
+  ekle(null, 1, `${G.ad}: ${G.kural}`, `<p>Her düğümde aynı sıra uygulanır: <b>${G.kural}</b>. Fonksiyon kendini alt ağaçlar için tekrar çağırır; yarım kalan çağrılar yığında bekler.</p><p>Başlamak için <b>İleri</b> veya <b>Oynat</b> düğmesine basın.</p>`);
+  (function yuru(n, nasil) {
+    yigin.push({ n, durum: "başladı" });
+    ekle(n, 1, `${G.fn}(${n.k}) çağrıldı`, `<p>${nasil} <b>${esc(n.k)}</b> boş olmadığı için 2. satırdan geri dönülmez; sırayla devam edilir.</p>`);
+    const ben = yigin[yigin.length - 1];
+    G.sira.forEach(([is, satir], i) => {
+      if (is === "v") {
+        cikti.push(n.k); gezildi.set(n.id, cikti.length); ben.durum = "ziyaret edildi";
+        const neden = tur === "pre" ? "Pre-order’da düğüm, alt ağaçlarından <b>önce</b> yazılır."
+          : tur === "f" ? "Yazdırma, özyinelemeli çağrılardan <b>önce</b> yapılır."
+          : tur === "in" ? (n.l ? "Sol alt ağaç tamamen bitti; sıra düğümün kendisinde." : "Sol alt ağaç yok; sıra hemen düğümün kendisinde.")
+          : (n.l || n.r ? "Alt ağaçların hepsi bitti; düğüm <b>en son</b> yazılır." : "Yaprak düğüm: bekleyecek alt ağaç yok.");
+        ekle(n, satir, `${n.k} ziyaret edildi (${cikti.length}. sırada)`, `<p>${neden}</p><p><b>${esc(n.k)}</b> çıktıya eklendi.</p>`, { visit: true });
+      } else {
+        const c = n[is]; ben.durum = `${YON[is]} alt ağaç işleniyor`;
+        if (c) yuru(c, `${esc(n.k)} düğümünün <b>${YON[is]}</b> çocuğuna inildi.`);
+        else ekle(n, 2, `${n.k}: ${YON[is]} çocuk yok`, `<p>${satir}. satır <b>${G.fn}(NULL)</b> çağrısını yapar. 2. satırdaki koşul doğru olduğu için çağrı hemen geri döner.</p>`, { line2: satir });
+      }
+    });
+    yigin.pop();
+    const p = yigin[yigin.length - 1];
+    ekle(p ? p.n : null, G.ret, `${G.fn}(${n.k}) bitti`, p ? `<p><b>${esc(n.k)}</b> için yapılacak iş kalmadı. Yığından çıkarılır ve onu çağıran <b>${esc(p.n.k)}</b> düğümüne dönülür.</p>` : `<p>Kök çağrısı da bitti; yığın boşaldı.</p>`);
+  })(kok, "Gezinme kökten başlar.");
+  const s = G.f(kok), L = G.f(kok.l), R = G.f(kok.r), k = esc(kok.k);
+  const grup = tur === "pre" ? `<b>${k}</b> | sol: ${liste(L)} | sağ: ${liste(R)}` : tur === "in" ? `sol: ${liste(L)} | <b>${k}</b> | sağ: ${liste(R)}`
+    : tur === "post" ? `sol: ${liste(L)} | sağ: ${liste(R)} | <b>${k}</b>` : `<b>${k}</b> | sağ: ${liste(R)} | sol: ${liste(L)}`;
+  ekle(null, 0, "Gezinme tamamlandı", `<p><b>Sonuç: ${liste(s)}</b></p><p>${grup}</p>${tur === "f" ? `<p>Bu çıktı, post-order dizisinin tersidir.</p>` : ""}`, { visit: true });
+  return F;
+}
+
+function seviyeAdimlari(kok) {
+  const F = [], q = [], cikti = [], gez = new Map();
+  const kod = (cur, line, title, text, ek = {}) => {
+    const cls = {}; q.forEach(([n]) => cls[n.id] = "stack"); gez.forEach((_, id) => cls[id] = "done");
+    F.push({ tree: kok, cls, badge: Object.fromEntries(gez), cur: cur && cur.id, line, title, text, out: { ad: "Level-order çıktısı", a: [...cikti] },
+      side: `<h3>Kuyruk (soldaki ilk çıkar)</h3><div class="queue"><span class="hint">ön →</span>${q.map(([n]) => `<span class="chip">${esc(n.k)}</span>`).join("") || `<span class="hint">boş</span>`}<span class="hint">← arka</span></div>`, ...ek });
+  };
+  kod(null, 1, "Level-order: seviye seviye, soldan sağa", `<p>Özyineleme yerine <b>kuyruk (queue)</b> kullanılır: ilk giren ilk çıkar. Bir seviyenin tüm düğümleri, alt seviyedekilerden önce kuyruğa girdiği için ağaç seviye seviye gezilir.</p>`);
+  q.push([kok, 0]); kod(null, 2, "Kök kuyruğa eklendi", `<p>Başlangıçta kuyrukta yalnız kök <b>${esc(kok.k)}</b> vardır.</p>`);
+  while (q.length) {
+    const [n, d] = q.shift();
+    kod(n, 4, `${n.k} kuyruğun önünden alındı`, `<p>Kuyruk boş değil. Öndeki düğüm <b>${esc(n.k)}</b> (seviye ${d}) çıkarılır.</p>`);
+    cikti.push(n.k); gez.set(n.id, cikti.length);
+    kod(n, 5, `${n.k} ziyaret edildi (${cikti.length}. sırada)`, `<p><b>${esc(n.k)}</b> çıktıya eklendi.</p>`, { visit: true });
+    for (const [y, satir] of [["l", 6], ["r", 7]]) {
+      const c = n[y];
+      if (c) { q.push([c, d + 1]); kod(n, satir, `${c.k} kuyruğa eklendi`, `<p>${esc(n.k)} düğümünün ${YON[y]} çocuğu <b>${esc(c.k)}</b> kuyruğun arkasına eklenir (seviye ${d + 1}).</p>`); }
+      else kod(n, satir, `${n.k}: ${YON[y]} çocuk yok`, `<p>Koşul yanlış; kuyruğa bir şey eklenmez.</p>`);
+    }
+  }
+  kod(null, 3, "Kuyruk boş: gezinme tamamlandı", `<p><b>Sonuç: ${liste(seviye(kok))}</b></p>`, { visit: true });
+  return F;
+}
+const SEVIYE_KOD = ["levelorder(root):", "  q = [root]", "  while q boş değil:", "    t = q.dequeue()", "    ziyaret(t)", "    if t.sol: q.enqueue(t.sol)", "    if t.sağ: q.enqueue(t.sağ)"];
+
+/* ===== Gezinmelerden ağacı yeniden kurma ===== */
+function dizileriCoz(metin) {
+  metin = metin.trim();
+  if (!/[\s,;]/.test(metin) && !/\d/.test(metin)) return metin.split("");
+  return metin.split(/[\s,;]+/).filter(Boolean);
+}
+function yenidenKur(birinci, orta, tur) {
+  const ad = tur === "pre" ? "pre-order" : "post-order";
+  if (!birinci.length || !orta.length) throw Error("İki diziyi de yazın.");
+  if (birinci.length !== orta.length) throw Error(`Dizilerin uzunlukları farklı: ${ad} ${birinci.length}, in-order ${orta.length} eleman.`);
+  if (birinci.length > 20) throw Error("En fazla 20 eleman kullanın.");
+  if (new Set(birinci).size !== birinci.length || new Set(orta).size !== orta.length) throw Error("Her anahtar bir dizide yalnız bir kez yer almalı.");
+  if (birinci.some(k => k.length > 3)) throw Error("Anahtarlar en fazla 3 karakter olabilir.");
+  const eksik = birinci.find(k => !orta.includes(k)); if (eksik) throw Error(`"${eksik}" in-order dizisinde yok.`);
+  return (function kur(a, b) {
+    if (!a.length) return null;
+    const k = tur === "pre" ? a[0] : a[a.length - 1], i = b.indexOf(k);
+    const solA = tur === "pre" ? a.slice(1, 1 + i) : a.slice(0, i), sagA = tur === "pre" ? a.slice(1 + i) : a.slice(i, -1);
+    const solB = b.slice(0, i), sagB = b.slice(i + 1);
+    if (i < 0 || solA.some(x => !solB.includes(x)) || sagA.some(x => !sagB.includes(x)))
+      throw Error(`Bu iki dizi aynı ağaca ait olamaz: "${k}" köküne göre sol ve sağ parçalar uyuşmuyor.`);
+    return dugum(k, kur(solA, solB), kur(sagA, sagB));
+  })(birinci, orta);
+}
+const kurKod = tur => [`kur(${tur}, in):`, "  if parça boş: return NULL", `  kök = ${tur}[${tur === "pre" ? "ilk" : "son"}]`, "  k = kökün in içindeki yeri", "  L = in'de k'nin solundaki eleman sayısı",
+  `  kök.sol = kur(${tur === "pre" ? "sonraki" : "ilk"} L eleman, in solu)`, `  kök.sağ = kur(kalan ${tur}, in sağı)`, "  return kök"];
+
+function kurmaAdimlari(birinci, orta, tur) {
+  const kok = yenidenKur(birinci, orta, tur), F = [], gorunen = new Set(), yigin = [];
+  const AD = tur === "pre" ? "Pre-order" : "Post-order";
+  const dizi = (ad, a, renk) => `<div class="arr"><b>${ad}</b>${a.map((k, i) => `<span class="${renk(i)}">${esc(k)}</span>`).join("")}</div>`;
+  const ekle = (line, title, text, s, ek = {}) => {
+    /* s: {a0,a1,b0,b1,i(kök yeri),L} */
+    const r1 = i => { if (!s) return ""; if (i < s.a0 || i >= s.a1) return "off"; if (s.kok === undefined) return "";
+      const kp = tur === "pre" ? s.a0 : s.a1 - 1; if (i === kp) return "root"; if (s.L === undefined) return "";
+      return i - (tur === "pre" ? s.a0 + 1 : s.a0) < s.L ? "l" : "r"; };
+    const r2 = i => { if (!s) return ""; if (i < s.b0 || i >= s.b1) return "off"; if (s.kok === undefined) return "";
+      if (i === s.kok) return "root"; if (s.L === undefined) return ""; return i < s.kok ? "l" : "r"; };
+    const cls = {}; yigin.forEach(y => y.id && (cls[y.id] = "stack")); if (ek.yeni) cls[ek.yeni] = "new";
+    F.push({ tree: kok, visible: new Set(gorunen), cls, cur: ek.cur, line, title, text, visit: !!ek.yeni || !!ek.son,
+      arrays: dizi(AD, birinci, r1) + dizi("In-order", orta, r2) + `<div class="key"><span>Sarı: kök</span><span>Mavi: sol alt ağaç</span><span>Yeşil: sağ alt ağaç</span><span>Soluk: bu çağrının dışında</span></div>`,
+      out: { ad: "Ağaca eklenme sırası", a: pre(kok).length ? F.reduce((c, f) => f.eklenen ? [...c, f.eklenen] : c, []).concat(ek.eklenen ? [ek.eklenen] : []) : [] }, eklenen: ek.eklenen,
+      side: `<h3>Çağrı yığını</h3>` + (yigin.length ? `<div class="stk">${[...yigin].reverse().map(y => `<div>kur(${esc(y.parca)})<span>${y.durum}</span></div>`).join("")}</div>` : `<p class="hint">Yığın boş.</p>`), ...ek.fazla });
+  };
+  ekle(1, `${AD} + In-order ile ağacı kurma`, `<p><b>${AD}</b> dizisinin <b>${tur === "pre" ? "ilk" : "son"}</b> elemanı köktür. <b>In-order</b> dizisi ise kökün solunda ve sağında hangi elemanların kaldığını söyler.</p><p>Bu iki adım her alt parça için tekrarlanır.</p>`);
+  (function git(n, a0, a1, b0, b1, nereye) {
+    const parca = orta.slice(b0, b1).join(" ");
+    yigin.push({ parca, durum: "kök aranıyor" }); const ben = yigin[yigin.length - 1];
+    ekle(1, `${nereye}: { ${parca} }`, `<p>Şimdi yalnız bu ${a1 - a0} elemanlık parça ile ilgileniyoruz. Parça boş değil.</p>`, { a0, a1, b0, b1 });
+    const i = orta.indexOf(n.k), L = i - b0, R = b1 - i - 1;
+    gorunen.add(n.id); ben.id = n.id; ben.durum = `kök ${n.k}`;
+    ekle(3, `Kök: ${n.k}`, `<p>${AD} parçasının <b>${tur === "pre" ? "ilk" : "son"}</b> elemanı <b>${esc(n.k)}</b>. Bu parçanın kökü odur${yigin.length > 1 ? `; <b>${esc(nereye.toLowerCase())}</b> olarak ağaca bağlanır` : ""}.</p>`, { a0, a1, b0, b1, kok: i }, { yeni: n.id, cur: n.id, eklenen: n.k });
+    ekle(5, `In-order ${n.k} etrafında bölünür`, `<p>Solda <b>${L}</b> eleman: ${liste(orta.slice(b0, i))}</p><p>Sağda <b>${R}</b> eleman: ${liste(orta.slice(i + 1, b1))}</p><p>${AD} dizisinde ${tur === "pre" ? "kökten sonraki" : "baştaki"} ${L} eleman sol, kalan ${R} eleman sağ alt ağaca aittir.</p>`, { a0, a1, b0, b1, kok: i, L }, { cur: n.id });
+    if (!L && !R) ekle(8, `${n.k} bir yapraktır`, `<p>İki parça da boş: <b>${esc(n.k)}</b> düğümünün çocuğu yok. Çağrı geri döner.</p>`, { a0, a1, b0, b1, kok: i, L }, { cur: n.id });
+    else {
+      const sa = tur === "pre" ? a0 + 1 : a0;
+      if (L) { ben.durum = `kök ${n.k}, sol kuruluyor`; git(n.l, sa, sa + L, b0, i, `${n.k} düğümünün sol çocuğu`); }
+      else ekle(6, `${n.k}: sol parça boş`, `<p>${esc(n.k)} elemanının solunda eleman yok, bu yüzden <b>sol çocuk yok</b>.</p>`, { a0, a1, b0, b1, kok: i, L }, { cur: n.id });
+      if (R) { ben.durum = `kök ${n.k}, sağ kuruluyor`; git(n.r, sa + L, sa + L + R, i + 1, b1, `${n.k} düğümünün sağ çocuğu`); }
+      else ekle(7, `${n.k}: sağ parça boş`, `<p>${esc(n.k)} elemanının sağında eleman yok, bu yüzden <b>sağ çocuk yok</b>.</p>`, { a0, a1, b0, b1, kok: i, L }, { cur: n.id });
+    }
+    yigin.pop();
+  })(kok, 0, birinci.length, 0, orta.length, "Tüm ağaç");
+  const diger = tur === "pre" ? ["Post-order", post(kok)] : ["Pre-order", pre(kok)];
+  ekle(8, "Ağaç tamamlandı", `<p>Soruda istenen <b>${diger[0]}: ${liste(diger[1])}</b></p><p>Kontrol: ağacın ${AD.toLowerCase()} ve in-order gezinmeleri verilen dizilerle aynıdır.</p>`, null, { son: true, fazla: { out: { ad: diger[0], a: diger[1] } } });
+  return F;
+}
+
+/* Aynı pre-order ve post-order'a sahip tüm ağaçlar */
+function belirsizlikAdimlari(kok) {
+  const tek = []; (function tara(n) { if (!n) return; if (!n.l !== !n.r) tek.push(n.id); tara(n.l); tara(n.r); })(kok);
+  const k = Math.min(tek.length, 4), n = 1 << k, F = [], gorulen = [];
+  const t = kopya(kok); const bul = (u, id) => !u ? null : u.id === id ? u : bul(u.l, id) || bul(u.r, id);
+  const P = pre(kok), Q = post(kok);
+  const dizi = (ad, a) => `<div class="arr"><b>${ad}</b>${a.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
+  for (let s = 0; s < n; s++) {
+    let cevrilen = null;
+    if (s) { const bit = Math.log2(s & -s); cevrilen = bul(t, tek[bit]); [cevrilen.l, cevrilen.r] = [cevrilen.r, cevrilen.l]; }
+    gorulen.push(ino(t));
+    const cocuk = cevrilen && (cevrilen.l || cevrilen.r);
+    F.push({ tree: kopya(t), cls: cevrilen ? { [cevrilen.id]: "new", [cocuk.id]: "new" } : {}, cur: cevrilen && cevrilen.id, visit: true,
+      line: !tek.length ? 4 : s ? 2 : 1,
+      title: s ? `${s + 1}. ağaç: ${cevrilen.k} düğümünün tek çocuğu taraf değiştirdi` : tek.length ? "1. ağaç (başlangıç)" : "Bu dizilere uyan tek ağaç var",
+      text: !tek.length ? `<p>Bu ağaçta her düğümün 0 ya da 2 çocuğu var (full binary tree). Pre-order ve post-order bu durumda ağacı tek biçimde belirler.</p><p>Belirsizliği görmek için tek çocuklu düğümü olan bir ağaç seçin.</p>`
+        : s ? `<p><b>${esc(cocuk.k)}</b> artık <b>${esc(cevrilen.k)}</b> düğümünün <b>${cevrilen.l ? "sol" : "sağ"}</b> çocuğu. Pre-order ve post-order <b>aynı kaldı</b>, in-order <b>değişti</b>.</p>${s === n - 1 ? `<p><b>Sonuç:</b> pre-order ve post-order ağacı tek başına belirlemez.</p>` : ""}`
+        : `<p>Ağaçta <b>${tek.length}</b> tane tek çocuklu düğüm var. Bu çocuğu sola veya sağa koymak pre-order ve post-order’ı değiştirmez. İleri giderek diğer ağaçları görün.</p>`,
+      arrays: dizi("Pre-order", pre(t)) + dizi("Post-order", post(t)) + dizi("In-order", ino(t)),
+      out: { ad: "Değişmeyen diziler", a: [`pre: ${P.join(" ")}`, `post: ${Q.join(" ")}`] },
+      side: `<h3>Bulunan farklı ağaçlar (in-order dizileri)</h3><div class="stk">${gorulen.map((g, i) => `<div>${i + 1}. ${g.map(esc).join(" ")}</div>`).reverse().join("")}</div>${tek.length > 4 ? `<p class="hint">Toplam ${2 ** tek.length} ağaç var; ilk dört tek çocuklu düğüm üzerinden 16 tanesi gösteriliyor.</p>` : ""}` });
+  }
+  return F;
+}
+const BELIRSIZ_KOD = ["Tek çocuklu düğüm u, çocuğu c:", "  c sol da olsa sağ da olsa", "  pre:  u c ...   post: ... c u   (aynı)", "Tek çocuklu düğüm yoksa ağaç tektir."];
+
+/* ===== BST adımları ===== */
+const BST_KOD = {
+  ara: ["t = root", "while t != NULL:", "  if key == t.key: return BULUNDU", "  else if key < t.key: t = t.sol", "  else: t = t.sağ", "return BULUNAMADI"],
+  ekle: ["if root == NULL: root = yeni(key); return", "t = root", "döngü:", "  if key == t.key: return      // zaten var", "  if key < t.key:",
+    "    if t.sol == NULL: t.sol = yeni(key); return", "    t = t.sol", "  else:", "    if t.sağ == NULL: t.sağ = yeni(key); return", "    t = t.sağ"],
+  sil: ["z = ara(root, key)        // p: ebeveyn", "if z == NULL: return", "if z'nin iki çocuğu var:", "  s = min(z.sağ)          // successor", "  z.key = s.key",
+    "  z = s                   // artık s silinecek", "c = z'nin çocuğu (yoksa NULL)", "p'nin z'ye bağlantısı = c (z kökse root = c)", "z düğümünü sil"],
+};
+function bstAdimlari(baslangic, anahtarlar, tur) {
+  let kok = kopya(baslangic); const F = [];
+  let saglam = kopya(kok), k, yol, kars, sira = 0, durumAdi;
+  const ozet = () => `<h3>Durum</h3><dl>${k === undefined ? "" : `<dt>İşlem</dt><dd>${{ ara: "Arama", ekle: "Ekleme", sil: "Silme" }[tur]}: ${k} (${sira}/${anahtarlar.length})</dd><dt>Karşılaştırma</dt><dd>${kars}</dd>${durumAdi ? `<dt>Silme durumu</dt><dd>${durumAdi}</dd>` : ""}`}
+    <dt>Düğüm sayısı</dt><dd>${adet(kok)}</dd><dt>Yükseklik</dt><dd>${kok ? yukseklik(kok) : "boş ağaç"}</dd><dt>In-order</dt><dd>${liste(ino(kok))}</dd><dt>Pre-order</dt><dd>${liste(pre(kok))}</dd></dl>`;
+  const ekle = (line, title, text, cls = {}, cur = null, ek = {}) => {
+    const c = {}; (yol || []).forEach(n => c[n.id] = "stack"); Object.assign(c, cls);
+    F.push({ tree: kopya(kok), base: saglam, cls: c, cur: cur && cur.id, hi: (yol || []).map(n => n.id), line, title, text,
+      out: { ad: "İzlenen yol", a: (yol || []).map(n => n.k) }, side: ozet(), ...ek });
+  };
+  const ad = { ara: "Arama", ekle: "Ekleme", sil: "Silme" }[tur];
+  const giris = { ara: "Her düğümde tek bir karşılaştırma yapılır ve ağacın yarısı elenir: aranan küçükse <b>sola</b>, büyükse <b>sağa</b> gidilir.",
+    ekle: "Yeni anahtar önce aranır gibi aşağı indirilir. İlk boş yere <b>yaprak</b> olarak eklenir; var olan düğümler yer değiştirmez.",
+    sil: "Önce düğüm bulunur. Sonra üç durumdan biri uygulanır: <b>yaprak</b>, <b>tek çocuk</b> veya <b>iki çocuk</b> (in-order successor kullanılır)." }[tur];
+  ekle(0, `BST ${ad.toLowerCase()}: ${anahtarlar.join(", ")}`, `<p>${giris}</p>`);
+  for (k of anahtarlar) {
+    sira++; yol = []; kars = 0; durumAdi = "";
+    const ilkSatir = { ara: 1, ekle: 2, sil: 1 }[tur];
+    if (tur === "ekle" && !kok) {
+      kok = dugum(k); yol = [kok];
+      ekle(1, `Ağaç boş: ${k} kök oldu`, `<p>Henüz hiç düğüm olmadığı için <b>${k}</b> kök düğüm olarak oluşturulur.</p>`, { [kok.id]: "new" }, kok, { visit: true });
+      saglam = kopya(kok); continue;
+    }
+    ekle(ilkSatir, `${ad}: ${k}`, kok ? `<p><b>${k}</b> için kökten başlanır.</p>` : `<p>Ağaç boş.</p>`, kok ? {} : {}, kok);
+    let t = kok, p = null, yon = null;
+    while (t) {
+      yol.push(t); kars++;
+      if (k === t.k) break;
+      const y = k < t.k ? "l" : "r", c = t[y], ok = `${k} ${y === "l" ? "<" : ">"} ${t.k}`;
+      const satir = tur === "ara" ? (y === "l" ? 4 : 5) : tur === "ekle" ? (c ? (y === "l" ? 7 : 10) : (y === "l" ? 6 : 9)) : 1;
+      if (tur === "ekle" && !c) {
+        ekle(y === "l" ? 5 : 8, `${ok}: ${YON[y]} taraf boş`, `<p><b>${ok}</b> olduğu için ${YON[y]} tarafa bakılır. ${t.k} düğümünün ${YON[y]} çocuğu yok.</p>`, {}, t);
+        const yeni = dugum(k); t[y] = yeni; yol.push(yeni);
+        ekle(satir, `${k} eklendi`, `<p><b>${k}</b>, <b>${t.k}</b> düğümünün <b>${YON[y]}</b> çocuğu olarak eklendi. Toplam ${kars} karşılaştırma yapıldı.</p>`, { [yeni.id]: "new" }, yeni, { visit: true });
+        t = yeni; break;
+      }
+      ekle(satir, `${ok} → ${YON[y]}a git`, `<p><b>${k}</b>, <b>${t.k}</b> ile karşılaştırıldı. ${y === "l" ? "Küçük olduğu için aranan yer <b>sol</b>" : "Büyük olduğu için aranan yer <b>sağ</b>"} alt ağaçtadır; diğer alt ağaca bakılmaz.${c ? "" : ` Fakat ${YON[y]} çocuk yok (NULL).`}</p>`, {}, t);
+      p = t; yon = y; t = c;
+    }
+    if (tur === "ekle") {
+      if (t && !F[F.length - 1].title.endsWith("eklendi")) ekle(4, `${k} zaten ağaçta`, `<p>BST’de aynı anahtar ikinci kez eklenmez.</p>`, { [t.id]: "found" }, t, { visit: true });
+    } else if (tur === "ara") {
+      const yolu = yol.map(n => n.k).join(" → ");
+      if (t) ekle(3, `${k} bulundu`, `<p><b>${k} == ${t.k}</b></p><p>Yol: <b>${yolu}</b>, toplam <b>${kars}</b> karşılaştırma.</p>`, { [t.id]: "found" }, t, { visit: true });
+      else ekle(6, `${k} bulunamadı`, `<p>NULL’a ulaşıldı: <b>${k}</b> ağaçta yok.</p><p>Yol: <b>${yolu ? yolu + " → " : ""}NULL</b>, toplam <b>${kars}</b> karşılaştırma.</p>`, {}, null, { visit: true });
+    } else if (!t) {
+      ekle(2, `${k} bulunamadı`, `<p><b>${k}</b> ağaçta olmadığı için silinecek bir şey yok.</p>`, {}, null, { visit: true });
+    } else {
+      const hedef = k, iki = t.l && t.r;
+      durumAdi = iki ? "3: iki çocuk" : (t.l || t.r) ? "2: tek çocuk" : "1: yaprak";
+      ekle(3, `${k} bulundu: Durum ${durumAdi}`, `<p><b>${k}</b> düğümünün ${iki ? `iki çocuğu var (${t.l.k} ve ${t.r.k}). Doğrudan çıkarılırsa iki alt ağaç boşta kalır.` : (t.l || t.r) ? `tek çocuğu var (${(t.l || t.r).k}).` : "çocuğu yok."}</p>`, { [t.id]: "del" }, t);
+      if (iki) {
+        const z = t; let s = z.r; p = z; yon = "r"; yol.push(s);
+        ekle(4, `Successor: önce sağa (${s.k})`, `<p>In-order successor, sağ alt ağacın <b>en küçük</b> anahtarıdır. Bir kez sağa gidilir, sonra mümkün olduğu kadar sola.</p>`, { [z.id]: "del" }, s);
+        while (s.l) { p = s; yon = "l"; s = s.l; yol.push(s); ekle(4, `Sola in: ${s.k}`, `<p>Sol çocuk olduğu için daha küçük bir anahtar var.</p>`, { [z.id]: "del" }, s); }
+        ekle(4, `Successor = ${s.k}`, `<p><b>${s.k}</b> düğümünün sol çocuğu yok; ${z.k} anahtarından büyük olan en küçük anahtar budur.</p>`, { [z.id]: "del", [s.id]: "succ" }, s);
+        z.k = s.k;
+        ekle(5, `${s.k}, ${hedef} yerine kopyalandı`, `<p>Silinecek düğüme successor’ın anahtarı yazıldı. Şimdi <b>${s.k}</b> iki yerde görünüyor; alttaki eski düğüm silinecek.</p>`, { [z.id]: "succ", [s.id]: "del" }, z);
+        t = s;
+        ekle(6, `Artık eski ${s.k} düğümü silinecek`, `<p>Successor’ın sol çocuğu olamaz, yani en fazla <b>bir</b> çocuğu vardır. Silmesi kolaydır.</p>`, { [z.id]: "succ", [t.id]: "del" }, t);
+      }
+      const c = t.l || t.r;
+      ekle(7, c ? `Çocuk: ${c.k}` : "Çocuk yok", c ? `<p><b>${c.k}</b> (alt ağacıyla birlikte) silinen düğümün yerine geçecek.</p>` : `<p>Bağlantı NULL yapılacak.</p>`, { [t.id]: "del", ...(c ? { [c.id]: "new" } : {}) }, t);
+      if (p) p[yon] = c; else kok = c;
+      yol = yol.filter(n => n.id !== t.id);
+      ekle(8, p ? `${p.k}.${YON[yon]} = ${c ? c.k : "NULL"}` : `root = ${c ? c.k : "NULL"}`, `<p>${p ? `<b>${p.k}</b> düğümünün ${YON[yon]} bağlantısı` : "Kök işaretçisi"} ${c ? `<b>${c.k}</b> düğümünü gösterir` : "<b>NULL</b> olur"}. Eski düğüm ağaçtan ayrıldı.</p>`, c ? { [c.id]: "new" } : {}, c || p);
+      yol = [];
+      ekle(9, `${hedef} silindi`, `<p>In-order: <b>${liste(ino(kok))}</b></p><p>Dizi hâlâ sıralı, yani BST kuralı korunuyor.</p>`, {}, null, { visit: true });
+    }
+    saglam = kopya(kok);
+  }
+  yol = tur === "sil" ? [] : yol;
+  const son = F[F.length - 1]; son.base = saglam;
+  return F;
+}
+/* ===== Expression tree ===== */
+const ONC = { "+": 1, "−": 1, "×": 2, "÷": 2 };
+const opMu = x => Object.prototype.hasOwnProperty.call(ONC, x);
+const uygulaOp = (a, o, b) => o === "+" ? a + b : o === "−" ? a - b : o === "×" ? a * b : b === 0 ? NaN : a / b;
+const sayiYaz = v => Number.isFinite(v) ? String(Math.round(v * 1000) / 1000).replace("-", "−") : "tanımsız";
+const FORM = { prefix: "Prefix", infix: "Infix", postfix: "Postfix" };
+
+function simgeler(metin) {
+  const s = metin.replace(/\*|x|X/g, "×").replace(/\//g, "÷").replace(/-/g, "−");
+  const t = s.match(/\d+|[+−×÷()]/g) || [];
+  if (s.replace(/\d+|[+−×÷()]|\s|,/g, "")) throw Error("Yalnız pozitif tam sayılar, + − × ÷ (veya * /) ve parantez kullanın.");
+  return t;
+}
+const formBul = t => opMu(t[0]) ? "prefix" : opMu(t[t.length - 1]) ? "postfix" : "infix";
+
+/* Yığın algoritmasını çalıştırır; hem ağacı kurar hem değeri hesaplar, her adımı olay olarak kaydeder */
+function yiginCalistir(tk, form) {
+  const olay = [], S = [], O = [];
+  const yaz = e => olay.push({ ...e, S: [...S], O: O.map(x => x.o) });
+  const operand = (x, i) => { const d = dugum(x); S.push({ n: d, v: Number(x), s: x }); yaz({ tip: "sayi", i, d }); };
+  const birlestir = (o, i, ilkSol) => {
+    if (S.length < 2) throw Error(`"${o}" operatörü için yığında iki operand yok. İfadeyi kontrol edin.`);
+    const ilk = S.pop(), ikinci = S.pop(), sol = ilkSol ? ilk : ikinci, sag = ilkSol ? ikinci : ilk;
+    const d = dugum(o, sol.n, sag.n), v = uygulaOp(sol.v, o, sag.v);
+    S.push({ n: d, v, s: `(${sol.s} ${o} ${sag.s})` }); yaz({ tip: "op", i, d, o, sol, sag, v });
+  };
+  if (form !== "infix") {
+    const sira = tk.map((_, i) => i); if (form === "prefix") sira.reverse();
+    for (const i of sira) {
+      const x = tk[i];
+      if (opMu(x)) birlestir(x, i, form === "prefix");
+      else if (/^\d+$/.test(x)) operand(x, i);
+      else throw Error(`${FORM[form]} ifadede parantez kullanılmaz.`);
+    }
+  } else {
+    let beklenen = "operand", acik = 0;
+    tk.forEach((x, i) => {
+      if (/^\d+$/.test(x)) { if (beklenen !== "operand") throw Error(`"${x}" sayısından önce bir operatör eksik.`); beklenen = "op"; operand(x, i); }
+      else if (x === "(") { if (beklenen !== "operand") throw Error(`"(" işaretinden önce bir operatör eksik.`); acik++; O.push({ o: x, i }); yaz({ tip: "ac", i }); }
+      else if (x === ")") { if (beklenen !== "op" || !acik) throw Error("Parantezler eşleşmiyor veya içi eksik."); acik--; yaz({ tip: "kapa", i });
+        while (O[O.length - 1].o !== "(") { const u = O.pop(); birlestir(u.o, u.i, false); } O.pop(); yaz({ tip: "sil", i }); }
+      else { if (beklenen !== "op") throw Error(`"${x}" operatöründen önce bir sayı eksik.`); beklenen = "operand";
+        yaz({ tip: "geldi", i, x });
+        while (O.length && ONC[O[O.length - 1].o] >= ONC[x]) { const u = O.pop(); birlestir(u.o, u.i, false); }
+        O.push({ o: x, i }); yaz({ tip: "opPush", i, x }); }
+    });
+    if (beklenen !== "op" || acik) throw Error("İfade yarım kalmış: sayı veya kapanan parantez eksik.");
+    yaz({ tip: "son", i: -1 });
+    while (O.length) { const u = O.pop(); birlestir(u.o, u.i, false); }
+  }
+  if (S.length !== 1) throw Error("İfadede fazladan sayı var; her operatör tam iki operand almalı.");
+  return { olay, kok: S[0].n, deger: S[0].v };
+}
+function ifadeCoz(metin) {
+  const tk = simgeler(metin); if (!tk.length) throw Error("Bir ifade yazın.");
+  const n = tk.filter(opMu).length;
+  if (!n) throw Error("İfadede en az bir operatör olmalı.");
+  if (n > 12) throw Error("En fazla 12 operatör kullanın.");
+  if (tk.some(x => x.length > 4)) throw Error("Sayılar en fazla 4 basamaklı olabilir.");
+  const form = formBul(tk), r = yiginCalistir(tk, form);
+  if (yukseklik(r.kok) > 7) throw Error("Ağaç çok derin; daha kısa bir ifade yazın.");
+  return { tk, form, kok: r.kok, deger: r.deger };
+}
+function parantezli(t, kok = true) { if (!t.l) return [t.k]; const a = [...parantezli(t.l, false), t.k, ...parantezli(t.r, false)]; return kok ? a : ["(", ...a, ")"]; }
+function sade(t) { if (!t.l) return [t.k]; const yan = (c, sag) => c.l && (ONC[c.k] < ONC[t.k] || (sag && ONC[c.k] === ONC[t.k])) ? ["(", ...sade(c), ")"] : sade(c); return [...yan(t.l, false), t.k, ...yan(t.r, true)]; }
+/* Seçilen gösterim için sembol dizisi; kullanıcı aynı biçimde yazdıysa kendi yazdığı korunur */
+const ifadeDizisi = (e, form) => e.form === form ? e.tk : form === "prefix" ? pre(e.kok) : form === "postfix" ? post(e.kok) : sade(e.kok);
+const dugumDeger = t => t.l ? uygulaOp(dugumDeger(t.l), t.k, dugumDeger(t.r)) : Number(t.k);
+
+function rastgeleIfade() {
+  const uret = n => {
+    if (!n) { const v = 1 + rast(9); return { v, s: String(v), d: 0 }; }
+    for (;;) {
+      const s = rast(n), a = uret(s), b = uret(n - 1 - s), o = ["+", "−", "×", "÷"][rast(4)];
+      const v = uygulaOp(a.v, o, b.v);
+      if (Number.isInteger(v) && v >= 0 && v <= 200 && Math.max(a.d, b.d) < 4) return { v, d: 1 + Math.max(a.d, b.d), s: `${a.d ? `( ${a.s} )` : a.s} ${o} ${b.d ? `( ${b.s} )` : b.s}` };
+    }
+  };
+  return uret(3 + rast(3)).s;
+}
+
+/* 1) Ağacı gezerek ifadeyi yazma */
+const YAZ_KOD = {
+  prefix: ["prefix(t):", "  yaz(t)", "  if t operatör ise:", "    prefix(t.sol)", "    prefix(t.sağ)"],
+  infix: ["infix(t):", "  if t sayı ise: yaz(t); return", "  if t kök değilse: yaz(\"(\")", "  infix(t.sol)", "  yaz(t)", "  infix(t.sağ)", "  if t kök değilse: yaz(\")\")"],
+  postfix: ["postfix(t):", "  if t operatör ise:", "    postfix(t.sol)", "    postfix(t.sağ)", "  yaz(t)"],
+};
+function yazmaAdimlari(e, form) {
+  const F = [], yigin = [], cikti = [], yazilan = new Map(); let sayac = 0;
+  const ekle = (cur, line, title, text, visit) => {
+    const cls = {}; yigin.forEach(n => cls[n.id] = "stack"); yazilan.forEach((_, id) => cls[id] = "done");
+    F.push({ tree: e.kok, cls, badge: Object.fromEntries(yazilan), cur: cur && cur.id, hi: yigin.map(n => n.id), line, title, text, visit,
+      out: { ad: FORM[form] + " ifade", a: [...cikti] },
+      side: `<h3>Çağrı yığını (en üstteki şu an çalışan)</h3>` + (yigin.length ? `<div class="stk">${[...yigin].reverse().map(n => `<div>${form}(${esc(n.k)})<span>${n.l ? "operatör" : "sayı"}</span></div>`).join("")}</div>` : `<p class="hint">Yığın boş.</p>`) });
+  };
+  const KURAL = { prefix: "Operatör → Sol → Sağ (pre-order)", infix: "( Sol → Operatör → Sağ ) (in-order)", postfix: "Sol → Sağ → Operatör (post-order)" }[form];
+  ekle(null, 1, `${FORM[form]}: ${KURAL}`, `<p>Expression tree’de <b>operatörler iç düğüm</b>, <b>sayılar yapraktır</b>. Ağaç ${form === "prefix" ? "pre-order" : form === "infix" ? "in-order" : "post-order"} gezilerek ifade yazılır.</p>`);
+  const yazN = (n, satir, aciklama) => { cikti.push(n.k); yazilan.set(n.id, ++sayac); ekle(n, satir, `"${n.k}" yazıldı`, `<p>${aciklama}</p>`, true); };
+  const parantez = (n, satir, p) => { cikti.push(p); ekle(n, satir, `"${p}" yazıldı`, `<p><b>${esc(n.k)}</b> alt ifadesi ${p === "(" ? "başlıyor" : "bitti"}. Parantez, işlem sırasını korur.</p>`, true); };
+  (function git(n, kok) {
+    yigin.push(n);
+    ekle(n, 1, `${form}(${n.k}) çağrıldı`, `<p><b>${esc(n.k)}</b> bir <b>${n.l ? "operatör (iç düğüm)" : "sayı (yaprak)"}</b>.</p>`);
+    if (!n.l) yazN(n, form === "prefix" ? 2 : form === "infix" ? 2 : 5, "Yaprakta alt ağaç yoktur; sayı doğrudan yazılır.");
+    else if (form === "prefix") { yazN(n, 2, "Prefix’te operatör, operandlarından <b>önce</b> yazılır."); git(n.l); git(n.r); }
+    else if (form === "postfix") { git(n.l); git(n.r); yazN(n, 5, "İki operand da yazıldı; postfix’te operatör <b>sonra</b> gelir."); }
+    else { if (!kok) parantez(n, 3, "("); git(n.l); yazN(n, 5, "Sol operand yazıldı; infix’te operatör iki operandın <b>arasına</b> gelir."); git(n.r); if (!kok) parantez(n, 7, ")"); }
+    yigin.pop();
+  })(e.kok, true);
+  ekle(null, 0, "İfade tamamlandı", `<p><b>${FORM[form]}: ${cikti.map(esc).join(" ")}</b></p>${form === "infix" ? `<p>En dıştaki parantez gereksizdir. İşlem önceliğiyle daha az parantezli yazım: ${sade(e.kok).map(esc).join(" ")}</p>` : ""}<p>Değer: <b>${sayiYaz(e.deger)}</b>. Hesabı görmek için “Stack ile değerlendir” seçin.</p>`, true);
+  return F;
+}
+
+/* 2) Yığınla değerlendirme ve 3) ifadeden ağaç kurma */
+function yiginKod(form, kur) {
+  const sayi = kur ? "düğüm(sayı)" : "sayı";
+  if (form === "infix") return ["her sembol için (soldan sağa):", `  if sayı: operand.push(${sayi})`, "  if \"(\": operator.push(\"(\")", "  if \")\": \"(\" görene dek uygula(); \"(\" at",
+    "  if op: while tepe önceliği >= op: uygula()", "         operator.push(op)", "kalan operatörler için uygula()",
+    "uygula(): o = operator.pop(); sağ = operand.pop()", kur ? "  sol = operand.pop(); operand.push(düğüm(o,sol,sağ))" : "  sol = operand.pop(); operand.push(sol o sağ)"];
+  const ilk = form === "prefix" ? "sol" : "sağ", iki = form === "prefix" ? "sağ" : "sol";
+  return [`her sembol için (${form === "prefix" ? "sağdan sola" : "soldan sağa"}):`, `  if sayı: push(${sayi})`, "  else:",
+    `    ${ilk} = pop()        // ilk çıkan`, `    ${iki} = pop()`, kur ? "    push(düğüm(op, sol, sağ))" : "    push(sol op sağ)", kur ? "kök = pop()" : "sonuç = pop()"];
+}
+function yiginAdimlari(e, form, kur) {
+  const tk = ifadeDizisi(e, form), r = yiginCalistir(tk, form), F = [], gorunen = new Set(), degerler = {}, satirlar = [], islenen = new Set();
+  const deger = x => kur ? x.s : sayiYaz(x.v);
+  const tablo = () => `<h3>${form === "infix" ? "Adım tablosu (yığınlar: taban → tepe)" : "Adım tablosu (stack: taban → tepe)"}</h3><table><thead><tr><th>Sembol</th><th>İşlem</th>${form === "infix" ? "<th>Operatör</th><th>Operand</th>" : "<th>Stack</th>"}</tr></thead><tbody>${satirlar.map(s => `<tr>${s.map(h => `<td>${h}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const dizi = cur => `<div class="arr"><b>${FORM[form]}${form === "prefix" ? " ←" : " →"}</b>${tk.map((x, i) => `<span class="${i === cur ? "root" : islenen.has(i) ? "off" : ""}">${esc(x)}</span>`).join("")}</div>`;
+  const ekle = (ev, line, title, text, ek = {}) => {
+    const cls = {}; if (ev) ev.S.forEach(x => cls[x.n.id] = "stack"); if (ek.yeni) cls[ek.yeni] = "new"; if (ek.alt) ek.alt.forEach(id => cls[id] = "succ");
+    F.push({ tree: r.kok, visible: kur ? new Set(gorunen) : null, cls: ek.son ? { [r.kok.id]: "done" } : cls, badge: kur ? null : { ...degerler }, cur: ek.cur, line, line2: ek.line2, title, text, visit: ek.visit,
+      arrays: dizi(ek.i), side: tablo(),
+      out: ev ? { ad: form === "infix" ? "Operand yığını" : "Stack (taban → tepe)", a: ev.S.map(deger) } : { ad: "Stack", a: [] } });
+  };
+  const yon = form === "prefix" ? "Prefix ifade <b>sağdan sola</b> okunur." : form === "postfix" ? "Postfix ifade <b>soldan sağa</b> okunur." : "Infix ifade soldan sağa okunur ve <b>iki yığın</b> kullanılır: operatörler ve operandlar. × ÷ işlemlerinin önceliği + − işlemlerinden yüksektir.";
+  ekle(null, 1, kur ? `${FORM[form]} ifadeden ağaç kurma` : `${FORM[form]} ifadeyi stack ile değerlendirme`, `<p>${yon}</p><p>${kur ? "Yığında sayılar yerine <b>alt ağaçlar</b> tutulur. Operatör gelince iki alt ağaç onun çocukları olur." : "Sayılar yığına konur; operatör uygulanırken iki değer çıkarılıp sonuç geri konur."}${kur ? "" : " Ağaçta düğümlerin köşesindeki sayı, o alt ağacın değeridir."}</p>`);
+  const yig = ev => form === "infix" ? [ev.O.map(esc).join(" ") || "–", ev.S.map(x => esc(deger(x))).join(", ") || "–"] : [ev.S.map(x => esc(deger(x))).join(", ") || "–"];
+  for (const ev of r.olay) {
+    const i = ev.i, x = i >= 0 ? tk[i] : "";
+    if (ev.tip === "sayi") {
+      gorunen.add(ev.d.id); degerler[ev.d.id] = x; satirlar.push([esc(x), `push ${esc(x)}`, ...yig(ev)]);
+      ekle(ev, 2, `${x} yığına eklendi`, `<p>Sembol bir sayı. ${kur ? "Tek düğümlük bir ağaç yapılıp yığına konur." : "Değeri yığının tepesine konur."}</p>`, { i, yeni: ev.d.id, cur: ev.d.id, visit: kur }); islenen.add(i);
+    } else if (ev.tip === "op") {
+      const { o, sol, sag, v } = ev; gorunen.add(ev.d.id); degerler[ev.d.id] = sayiYaz(v);
+      const hesap = `${sayiYaz(sol.v)} ${o} ${sayiYaz(sag.v)} = ${sayiYaz(v)}`;
+      satirlar.push([esc(o), kur ? `${esc(o)} düğümü: sol ${esc(sol.s)}, sağ ${esc(sag.s)}` : `${hesap}`, ...yig(ev)]);
+      const ilk = form === "prefix" ? ["sol", sol, "sağ", sag] : ["sağ", sag, "sol", sol];
+      ekle(ev, form === "infix" ? 8 : 4, kur ? `${o} düğümü kuruldu` : `${hesap}`,
+        `<p>İlk çıkan <b>${ilk[0]}</b> operand: <b>${esc(deger(ilk[1]))}</b>. İkinci çıkan <b>${ilk[2]}</b> operand: <b>${esc(deger(ilk[3]))}</b>.</p><p>${kur ? `Yeni <b>${esc(o)}</b> düğümüne bu iki alt ağaç bağlanır ve yığına geri konur.` : `<b>${hesap}</b> sonucu yığına konur.${o === "−" || o === "÷" ? " Bu operatörde operandların sırası sonucu değiştirir." : ""}`}</p>`,
+        { i, yeni: ev.d.id, alt: [sol.n.id, sag.n.id], cur: ev.d.id, visit: true, line2: form === "infix" ? 9 : 6 });
+      if (form !== "infix") islenen.add(i);
+    } else if (ev.tip === "ac") { satirlar.push(["(", "( operatör yığınına", ...yig(ev)]); ekle(ev, 3, `"(" operatör yığınına eklendi`, `<p>Açılan parantez, eşi gelene kadar yığında bekler.</p>`, { i }); islenen.add(i); }
+    else if (ev.tip === "kapa") ekle(ev, 4, `")" geldi`, `<p>Operatör yığınında "(" görülene kadar bekleyen operatörler uygulanır.</p>`, { i });
+    else if (ev.tip === "sil") { satirlar.push([")", "( ) çifti atıldı", ...yig(ev)]); ekle(ev, 4, `Parantez çifti kapandı`, `<p>"(" yığından çıkarılır. Parantezin içi artık tek bir operanddır.</p>`, { i }); islenen.add(i); }
+    else if (ev.tip === "geldi") { const t = ev.O[ev.O.length - 1];
+      ekle(ev, 5, `"${x}" operatörü geldi`, t && ONC[t] >= ONC[x] ? `<p>Tepedeki <b>${t}</b>, <b>${x}</b> ile eşit ya da daha yüksek öncelikli. Önce o uygulanır.</p>` : `<p>Tepede ${t ? `<b>${esc(t)}</b> var` : "operatör yok"}; önce uygulanacak bir işlem yok.</p>`, { i }); }
+    else if (ev.tip === "opPush") { satirlar.push([esc(x), `${esc(x)} operatör yığınına`, ...yig(ev)]); ekle(ev, 6, `"${x}" operatör yığınına eklendi`, `<p>Sağ operandı henüz okunmadığı için <b>${x}</b> bekler.</p>`, { i }); islenen.add(i); }
+    else if (ev.tip === "son") ekle(ev, 7, "Semboller bitti", `<p>${ev.O.length ? `Operatör yığınında kalanlar (${ev.O.map(esc).join(" ")}) tepeden başlayarak uygulanır.` : "Operatör yığını boş."}</p>`);
+  }
+  const son = r.olay[r.olay.length - 1];
+  ekle(son, 7, kur ? "Ağaç tamamlandı" : `Sonuç: ${sayiYaz(r.deger)}`, `<p>${kur ? "Yığında kalan tek alt ağaç, expression tree’nin <b>köküdür</b>." : `Yığında kalan tek değer sonuçtur: <b>${sayiYaz(r.deger)}</b>.`}</p><p>Prefix: <b>${pre(r.kok).map(esc).join(" ")}</b><br>Infix: <b>${sade(r.kok).map(esc).join(" ")}</b><br>Postfix: <b>${post(r.kok).map(esc).join(" ")}</b>${kur ? `<br>Değer: <b>${sayiYaz(r.deger)}</b>` : ""}</p>`, { son: true, visit: true });
+  return F;
+}
+/* ===== Arayüz ===== */
+const $ = s => document.querySelector(s);
+const SADE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DX = 50, DY = 72, R = 21;
+
+function yerlesim(kok) {
+  const p = new Map(); let i = 0, md = 0;
+  (function g(n, d) { if (!n) return; g(n.l, d + 1); p.set(n.id, { x: i++ * DX, y: d * DY, n }); md = Math.max(md, d); g(n.r, d + 1); })(kok, 0);
+  return { p, w: Math.max(0, i - 1) * DX, h: md * DY };
+}
+let konum = new Map(), halka = null, anim = 0, kutu = { w: 480, h: 260 };
+function ciz(f, canli) {
+  const L = yerlesim(f.tree), ox = (kutu.w - L.w) / 2, hedef = new Map();
+  L.p.forEach((v, id) => hedef.set(id, { x: v.x + ox, y: v.y }));
+  const eskiK = konum, eskiH = halka, hh = f.cur && hedef.get(f.cur);
+  const ebeveyn = new Map(); L.p.forEach(({ n }) => [n.l, n.r].forEach(c => c && ebeveyn.set(c.id, n.id)));
+  const gor = id => !f.visible || f.visible.has(id);
+  const bas = performance.now(), sure = canli && !SADE ? 320 : 0;
+  cancelAnimationFrame(anim);
+  const kare = z => {
+    const t = sure ? Math.min(1, (z - bas) / sure) : 1, e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    const ara = (a, b) => a ? { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e } : b;
+    const simdi = new Map();
+    hedef.forEach((h, id) => simdi.set(id, ara(eskiK.get(id) || eskiK.get(ebeveyn.get(id)), h)));
+    let kenar = "", dug = "";
+    const yolda = new Set(f.hi || []);
+    L.p.forEach(({ n }, id) => {
+      if (!gor(id)) return; const a = simdi.get(id);
+      [n.l, n.r].forEach(c => { if (c && gor(c.id)) { const b = simdi.get(c.id); kenar += `<line class="edge${yolda.has(id) && yolda.has(c.id) ? " hi" : ""}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; } });
+      const no = f.badge && f.badge[id], bw = Math.max(20, String(no).length * 7 + 8);
+      dug += `<g class="node ${f.cls[id] || ""}${f.tiklanir ? " click" : ""}" data-k="${esc(n.k)}" transform="translate(${a.x} ${a.y})"><circle r="${R}"/><text>${esc(n.k)}</text>${no ? `<g class="badge" transform="translate(${R - 3} ${-R + 3})"><rect x="${-bw / 2}" y="-10" width="${bw}" height="20" rx="10"/><text>${no}</text></g>` : ""}</g>`;
+    });
+    let ring = "";
+    if (hh && gor(f.cur)) { halka = ara(eskiH, hh); ring = `<circle class="ring" cx="${halka.x}" cy="${halka.y}" r="${R + 7}"/>`; } else halka = null;
+    const bos = !f.tree || (f.visible && !f.visible.size) ? `<text class="empty" x="${kutu.w / 2}" y="${Math.min(kutu.h / 2, 120)}">${f.visible ? "Ağaç henüz boş: ilk kök seçilince burada görünecek." : "Ağaç boş"}</text>` : "";
+    $("#svg").innerHTML = kenar + ring + dug + bos;
+    konum = simdi;
+    if (t < 1) anim = requestAnimationFrame(kare);
+  };
+  kare(sure ? bas : bas + 1);
+}
+
+/* ----- Oynatıcı ----- */
+let adimlar = [], no = 0, zaman = null;
+function yukle(F, oynat = false) {
+  durdur(); adimlar = F; no = 0;
+  let w = 0, h = 0; F.forEach(f => { const L = yerlesim(f.tree); w = Math.max(w, L.w); h = Math.max(h, L.h); });
+  kutu = { w: Math.max(w, 460), h: Math.max(h, 250) };
+  $("#svg").setAttribute("viewBox", `-40 -40 ${kutu.w + 80} ${kutu.h + 100}`);
+  $("#svg").setAttribute("preserveAspectRatio", "xMidYMid meet");
+  konum = new Map(); halka = null; $("#range").max = F.length - 1;
+  goster(0, false); if (oynat) baslat();
+}
+function goster(i, canli = true) {
+  if (!adimlar.length) return;
+  no = Math.max(0, Math.min(adimlar.length - 1, i)); const f = adimlar[no];
+  f.tiklanir = durum.mod === "bst";
+  ciz(f, canli);
+  $("#explain").innerHTML = `<h2>${esc(f.title)}</h2>${f.text}`; $("#explain").scrollTop = 0;
+  const aktif = f.line2 ? [f.line, f.line2] : [f.line];
+  [...$("#code").children].forEach((d, j) => d.classList.toggle("on", aktif.includes(j + 1)));
+  const on = $("#code .on"); if (on) { const c = $("#code"); if (on.offsetTop - c.offsetTop < c.scrollTop || on.offsetTop - c.offsetTop > c.scrollTop + c.clientHeight - 24) c.scrollTop = on.offsetTop - c.offsetTop - 30; }
+  $("#state").innerHTML = f.side || ""; if ($("#state tbody")) $("#state").scrollTop = $("#state").scrollHeight;
+  if (f.arrays) { $("#diziler").innerHTML = f.arrays;
+    const k = $("#diziler .root"); if (k) { const r = k.parentElement, a = k.getBoundingClientRect(), b = r.getBoundingClientRect(); r.scrollLeft += a.left - b.left - r.clientWidth / 2; } }
+  const o = f.out;
+  $("#out").innerHTML = o ? `<b>${o.ad}:</b>` + (o.a.length ? o.a.map((x, j) => `<span class="chip${durum.mod === "bst" ? " plain" : j === o.a.length - 1 && f.visit && no < adimlar.length - 1 ? " last" : ""}">${esc(x)}</span>`).join("") : `<span class="hint">henüz boş</span>`) : "";
+  $("#range").value = no; $("#count").textContent = `Adım ${no + 1} / ${adimlar.length}`;
+  $("#bFirst").disabled = $("#bPrev").disabled = no === 0;
+  $("#bNext").disabled = $("#bLast").disabled = $("#bJump").disabled = no === adimlar.length - 1;
+}
+function durdur() { clearInterval(zaman); zaman = null; $("#bPlay").textContent = "▶ Oynat"; }
+function baslat() {
+  if (no === adimlar.length - 1) goster(0, false);
+  clearInterval(zaman); $("#bPlay").textContent = "❚❚ Durdur";
+  zaman = setInterval(() => { goster(no + 1); if (no === adimlar.length - 1) durdur(); }, +$("#speed").value);
+}
+$("#bPlay").onclick = () => zaman ? durdur() : baslat();
+$("#bFirst").onclick = () => { durdur(); goster(0); };
+$("#bPrev").onclick = () => { durdur(); goster(no - 1); };
+$("#bNext").onclick = () => { durdur(); goster(no + 1); };
+$("#bLast").onclick = () => { durdur(); goster(adimlar.length - 1); };
+$("#bJump").onclick = () => { durdur(); let i = no + 1; while (i < adimlar.length - 1 && !adimlar[i].visit) i++; goster(i); };
+$("#range").oninput = e => { durdur(); goster(+e.target.value); };
+$("#speed").onchange = () => zaman && baslat();
+document.addEventListener("keydown", e => {
+  if ($("#lab").hidden || $("#dlg").open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); $("#bNext").click(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); $("#bPrev").click(); }
+  else if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); $("#bPlay").click(); }
+});
+
+/* ----- Bölümler ve veri ----- */
+const MOD = {
+  gezinme: { ad: "Tree Traversal", soru: "Soru III", acik: "Pre-order, in-order, post-order ve level-order gezinmelerini ağaç üzerinde izleyin.",
+    sek: [["pre", "Pre-order"], ["in", "In-order"], ["post", "Post-order"], ["level", "Level-order"], ["f", "Soru III-b: f(t)"]] },
+  kurma: { ad: "Gezinmeden Ağaç Kurma", soru: "Soru IV", acik: "Verilen iki diziden ağacı kök seçip parçalara bölerek yeniden kurun.",
+    sek: [["pre", "Pre-order + In-order"], ["post", "Post-order + In-order"], ["belirsiz", "Pre + Post yeterli mi?"]] },
+  ifade: { ad: "Expression Trees", soru: "Soru V", acik: "İfadeyi ağaçtan yazın, stack ile hesaplayın veya ifadeden ağacı kurun.",
+    sek: [["prefix", "Prefix"], ["infix", "Infix"], ["postfix", "Postfix"]] },
+  bst: { ad: "Binary Search Tree", soru: "Soru VI", acik: "BST üzerinde arama, ekleme ve silmeyi her karşılaştırmayı tek tek takip edin.",
+    sek: [["ara", "Search (Arama)"], ["ekle", "Insert (Ekleme)"], ["sil", "Delete (Silme)"]] },
+};
+const LAB_GEZ = "G, D, B, H, A, -, E, -, -, J, C, K, F, -, -, -, -, -, I";
+const LAB_BST = [50, 30, 70, 20, 40, 60, 80, 35, 45, 65];
+const HAZIR = {
+  ifade: [["lab", "Soru V-a ağacı", "( ( 6 × 4 ) ÷ ( 5 − 2 ) ) + ( 2 × ( 7 + 1 ) )"], ["b", "Soru V-b ifadesi", "( ( 15 − 3 ) ÷ 4 ) × ( 2 + 9 ÷ 3 )"], ["c", "Soru V-c ifadesi", "8 2 3 + × 6 3 ÷ −"],
+    ["oncelik", "Öncelik örneği", "3 + 4 × 2 − 6 ÷ 3"], ["parantez", "Parantez örneği", "( 8 − 2 ) × ( 3 + 1 )"]],
+  agac: [["lab", "Lab sorusundaki ağaç", LAB_GEZ], ["full", "Tam dolu ağaç (perfect)", "A, B, C, D, E, F, G"], ["tam", "Complete binary tree", "1, 2, 3, 4, 5, 6, 7, 8, 9, 10"],
+    ["sag", "Sağa yatık ağaç", "A, -, B, -, C, -, D, -, E"], ["zik", "Zikzak ağaç", "A, B, -, -, C, D, -, -, E"], ["term", "Soru I-b ağacı", "P, Q, R, S, T, -, U, -, -, V, W, X"]],
+  pre: [["lab", "Lab sorusu IV-a", ["R T A C E M F S", "A T E C R F S M"]], ["ders", "Dengeli örnek", ["A B D E C F G", "D B E A F C G"]]],
+  post: [["lab", "Lab sorusu IV-b", ["1 9 7 2 6 4 3 8 5", "2 1 7 9 5 6 4 8 3"]], ["ders", "Dengeli örnek", ["D E B F G C A", "D B E A F C G"]]],
+  belirsiz: [["lab", "En küçük örnek (A, B)", "A, B"], ["uc", "Üç tek çocuklu zincir", "A, B, -, -, C, D"], ["karma", "Karışık örnek", "A, B, C, D, -, -, E"]],
+  bst: [["lab", "Lab sorusu VI-a", LAB_BST], ["denge", "Dengeli BST", [40, 20, 60, 10, 30, 50, 70]], ["yatik", "Sıralı ekleme (yatık)", [10, 20, 30, 40, 50, 60]]],
+};
+const depo = {
+  al() { try { const v = JSON.parse(localStorage.getItem("agaclab-v1")); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } },
+  yaz(v) { try { localStorage.setItem("agaclab-v1", JSON.stringify(v)); } catch (e) {} },
+};
+const kayitli = depo.al();
+const durum = { mod: null, sek: { gezinme: "pre", kurma: "pre", ifade: "prefix", bst: "ara" }, ifadeMod: "yaz",
+  secim: { agac: "lab", pre: "lab", post: "lab", belirsiz: "lab", bst: "lab", ifade: "lab" }, ozel: { agac: [], pre: [], post: [], belirsiz: [], bst: [], ifade: [], ...kayitli }, bstAgac: {} };
+
+const tur = () => durum.mod === "gezinme" ? "agac" : durum.mod === "kurma" ? durum.sek.kurma : durum.mod;
+const secenekler = t => [...HAZIR[t], ...(durum.ozel[t] || []).map((v, i) => ["o" + i, `${t === "ifade" ? "Benim ifadem" : "Benim ağacım"} ${i + 1}`, v]), ...(durum.rastgele && durum.rastgele[t] ? [["rnd", t === "ifade" ? "Rastgele ifade" : "Rastgele ağaç", durum.rastgele[t]]] : [])];
+const veri = t => (secenekler(t).find(s => s[0] === durum.secim[t]) || HAZIR[t][0])[2];
+
+function srcCiz() {
+  const t = tur();
+  $("#src").innerHTML = `<label for="sec">${t === "ifade" ? "İfade" : "Ağaç"}:</label><select id="sec">${secenekler(t).map(([v, a]) => `<option value="${v}"${v === durum.secim[t] ? " selected" : ""}>${a}</option>`).join("")}</select>
+    <button id="bRnd">Rastgele üret</button><button id="bOzel">${t === "ifade" ? "Kendi ifadem" : "Kendi ağacım"}</button>`;
+  $("#sec").onchange = e => { durum.secim[t] = e.target.value; durum.bstAgac = {}; kurEkran(); };
+  $("#bRnd").onclick = () => {
+    durum.rastgele = durum.rastgele || {};
+    if (t === "agac") durum.rastgele[t] = agactanSeviye(rastgeleAgac(7 + rast(5)));
+    else if (t === "bst") durum.rastgele[t] = rastgeleBST();
+    else if (t === "ifade") durum.rastgele[t] = rastgeleIfade();
+    else if (t === "belirsiz") { let a, n; do { a = rastgeleAgac(4 + rast(3), 3); n = 0; (function s(u) { if (!u) return; if (!u.l !== !u.r) n++; s(u.l); s(u.r); })(a); } while (n < 1 || n > 3); durum.rastgele[t] = agactanSeviye(a); }
+    else { const a = rastgeleAgac(6 + rast(4)); durum.rastgele[t] = [(t === "pre" ? pre(a) : post(a)).join(" "), ino(a).join(" ")]; }
+    durum.secim[t] = "rnd"; durum.bstAgac = {}; kurEkran();
+  };
+  $("#bOzel").onclick = () => ozelPencere(t);
+}
+
+/* ----- Kendi ağacını girme penceresi ----- */
+function ozelPencere(t) {
+  const d = $("#dlg"), ikili = t === "agac" || t === "belirsiz";
+  let govde;
+  if (ikili) govde = `<p class="hint">Kesikli <b>+</b> dairelerine tıklayarak çocuk ekleyin; bir düğüme tıklarsanız alt ağacıyla birlikte silinir. İsterseniz diziyi elle yazın: seviye sırasıyla, boş çocuk için <b>-</b>.</p>
+    <input id="m1" aria-label="Seviye sırası dizisi"><div class="prev"><svg id="prev"></svg></div>`;
+  else if (t === "ifade") govde = `<p class="hint">Infix, prefix veya postfix bir ifade yazın; biçimi otomatik tanınır. Pozitif tam sayılar, + − × ÷ (klavyeden * ve /) ve infix için parantez. Sayıları boşlukla ayırın.</p><input id="m1" aria-label="İfade" placeholder="(7 + 3) * 2   veya   7 3 + 2 *"><div class="prev"><svg id="prev"></svg></div>`;
+  else if (t === "bst") govde = `<p class="hint">Tam sayıları eklenme sırasıyla yazın (en fazla 20 sayı). Ağaç bu sırayla kurulur.</p><input id="m1" aria-label="Anahtarlar" placeholder="45, 20, 70, 10, 30"><div class="prev"><svg id="prev"></svg></div>`;
+  else govde = `<p class="hint">Anahtarları boşluk veya virgülle ayırın. Her anahtar farklı olmalı.</p>
+    <label for="m1">${t === "pre" ? "Pre-order" : "Post-order"}</label><input id="m1" placeholder="${t === "pre" ? "F B A D G" : "A D B G F"}"><label for="m2">In-order</label><input id="m2" placeholder="A B D F G"><div class="prev"><svg id="prev"></svg></div>`;
+  d.innerHTML = `<div class="f"><h2>${t === "ifade" ? "Kendi ifadem" : "Kendi ağacım"}</h2>${govde}<div class="err" id="hata" role="alert"></div>
+    <div class="ops"><button class="pri" id="mTamam">${t === "ifade" ? "Bu ifadeyi kullan" : "Bu ağacı kullan"}</button><button id="mIptal">Vazgeç</button>${ikili ? `<button id="mTemiz">Temizle</button>` : ""}${(durum.ozel[t] || []).length ? `<button id="mSil">Kayıtlı girişlerimi sil</button>` : ""}</div></div>`;
+  const m1 = $("#m1"), m2 = $("#m2");
+  if (ikili || t === "ifade") m1.value = veri(t); else if (t === "bst") m1.value = veri(t).join(", "); else [m1.value, m2.value] = veri(t);
+  const oku = () => {
+    if (ikili) { const a = seviyedenAgac(m1.value); return [m1.value.trim(), a]; }
+    if (t === "ifade") { const e = ifadeCoz(m1.value); return [m1.value.trim(), e.kok]; }
+    if (t === "bst") { const p = m1.value.split(/[\s,;]+/).filter(Boolean).map(Number);
+      if (!p.length || p.some(x => !Number.isInteger(x) || Math.abs(x) > 999)) throw Error("Yalnız -999 ile 999 arasında tam sayılar yazın.");
+      const ks = [...new Set(p)]; if (ks.length > 20) throw Error("En fazla 20 sayı kullanın."); const a = bstKur(ks); if (yukseklik(a) > 9) throw Error("Ağaç çok derin oldu (yükseklik 9’dan büyük). Sırayı karıştırın."); return [ks, a]; }
+    const a = yenidenKur(dizileriCoz(m1.value), dizileriCoz(m2.value), t); return [[m1.value.trim(), m2.value.trim()], a];
+  };
+  const onizle = () => {
+    let a = null; try { [, a] = oku(); $("#hata").textContent = ""; } catch (e) { $("#hata").textContent = e.message; $("#prev").innerHTML = ""; if (!(ikili && !m1.value.trim())) return; }
+    const L = yerlesim(a); let s = "", g = "", minX = 0, maxX = L.w, maxY = L.h;
+    L.p.forEach(({ x, y, n }) => {
+      [["l", -1], ["r", 1]].forEach(([yon, i]) => {
+        const c = n[yon]; if (c) { const q = L.p.get(c.id); s += `<line class="edge" x1="${x}" y1="${y}" x2="${q.x}" y2="${q.y}"/>`; }
+        else if (ikili && y / DY < 5) { const gx = x + i * 24, gy = y + 46; minX = Math.min(minX, gx); maxX = Math.max(maxX, gx); maxY = Math.max(maxY, gy);
+          s += `<g class="ghost" data-p="${n.id}" data-y="${yon}"><line x1="${x}" y1="${y}" x2="${gx}" y2="${gy}"/><circle cx="${gx}" cy="${gy}" r="11"/><text x="${gx}" y="${gy}">+</text></g>`; }
+      });
+      g += `<g class="node${ikili ? " click" : ""}" data-id="${n.id}" transform="translate(${x} ${y})"><circle r="${R}"/><text>${esc(n.k)}</text></g>`;
+    });
+    if (!a && ikili) g = `<g class="ghost" data-p="0"><circle cx="0" cy="0" r="18"/><text x="0" y="0">+</text></g>`;
+    const w = Math.max(maxX - minX, 420), orta = (minX + maxX) / 2;
+    $("#prev").setAttribute("viewBox", `${orta - w / 2 - 30} -32 ${w + 60} ${Math.max(maxY, 180) + 64}`); $("#prev").innerHTML = s + g;
+    $("#prev").onclick = ev => {
+      if (!ikili) return;
+      const bos = ev.target.closest(".ghost"), dol = ev.target.closest(".node");
+      const bul = (u, id) => !u ? null : u.id === id ? u : bul(u.l, id) || bul(u.r, id);
+      if (bos) {
+        const kul = new Set(a ? pre(a) : []);
+        const yeni = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].find(h => !kul.has(h)) || String(kul.size + 1);
+        if (!a) a = dugum(yeni); else { if (adet(a) >= 25) { $("#hata").textContent = "En fazla 25 düğüm kullanın."; return; } bul(a, +bos.dataset.p)[bos.dataset.y] = dugum(yeni); }
+      } else if (dol) {
+        const id = +dol.dataset.id;
+        if (a.id === id) a = null; else (function sil(u) { if (!u) return; ["l", "r"].forEach(y => { if (u[y] && u[y].id === id) u[y] = null; else sil(u[y]); }); })(a);
+      } else return;
+      m1.value = a ? agactanSeviye(a) : ""; onizle();
+    };
+  };
+  m1.oninput = onizle; if (m2) m2.oninput = onizle;
+  $("#mIptal").onclick = () => d.close();
+  if (ikili) $("#mTemiz").onclick = () => { m1.value = ""; onizle(); };
+  if ($("#mSil")) $("#mSil").onclick = () => { durum.ozel[t] = []; durum.secim[t] = "lab"; depo.yaz(durum.ozel); d.close(); durum.bstAgac = {}; kurEkran(); };
+  $("#mTamam").onclick = () => {
+    let v; try { [v] = oku(); } catch (e) { $("#hata").textContent = e.message; return; }
+    durum.ozel[t] = [...(durum.ozel[t] || []), v].slice(-8); durum.secim[t] = "o" + (durum.ozel[t].length - 1); depo.yaz(durum.ozel);
+    d.close(); durum.bstAgac = {}; kurEkran();
+  };
+  d.showModal(); onizle();
+}
+
+/* ----- BST işlem çubuğu ----- */
+function bstHazir(sek, kok) {
+  const lab = durum.secim.bst === "lab", ks = pre(kok);
+  if (lab) return sek === "ara" ? [[[45], "45"], [[55], "55"], [[45, 55], "45 ve 55 (VI-b)"]] : sek === "ekle" ? [[[33, 75], "33, 75 (VI-c)"], [[33], "33"], [[75], "75"]]
+    : [[[45, 80, 30, 50], "45, 80, 30, 50 (VI-d)"], [[45], "45"], [[80], "80"], [[30], "30"], [[50], "50"]];
+  const yok = []; while (yok.length < 2) { const x = ks.length ? Math.min(...ks) - 5 + rast(Math.max(...ks) - Math.min(...ks) + 12) : rast(90); if (!ks.includes(x) && !yok.includes(x) && Math.abs(x) <= 999) yok.push(x); }
+  const dug = []; (function g(u) { if (!u) return; dug.push(u); g(u.l); g(u.r); })(kok);
+  if (sek === "ara") { const d = dug.reduce((a, b) => yukseklik(b) === 0 ? b : a, kok); return [[[d.k], `${d.k} (var)`], [[yok[0]], `${yok[0]} (yok)`]]; }
+  if (sek === "ekle") return [[yok, yok.join(", ")]];
+  const sec = f => { const a = dug.filter(f); return a.length ? a[rast(a.length)].k : null; };
+  return [[sec(u => !u.l && !u.r), "yaprak"], [sec(u => !u.l !== !u.r), "tek çocuk"], [sec(u => u.l && u.r), "iki çocuk"]].filter(x => x[0] !== null).map(([k, a]) => [[k], `${k} (${a})`]);
+}
+function bstEkran() {
+  const sek = durum.sek.bst, keys = veri("bst");
+  let temel = bstKur(keys);
+  if (sek === "sil" && durum.secim.bst === "lab") temel = bstKur([...keys, 33, 75]);
+  const hazir = bstHazir(sek, temel), ad = { ara: "Ara", ekle: "Ekle", sil: "Sil" }[sek];
+  $("#extra").hidden = false;
+  $("#extra").innerHTML = `<div class="ops"><label for="anahtar">Anahtar:</label><input id="anahtar" inputmode="numeric" value="${hazir[0][0].join(", ")}"><button class="pri" id="bCalis">${ad}</button><button id="bSifir">Ağacı sıfırla</button>
+    <span class="sep">Hazır:</span>${hazir.map(([, a], i) => `<button data-h="${i}">${a}</button>`).join("")}${sek === "ekle" ? `<button id="bBos">Boş ağaçtan kur${durum.secim.bst === "lab" ? " (VI-a)" : ""}</button>` : ""}</div>
+    <div class="hint" id="bHint">Birden fazla anahtarı virgülle yazabilirsiniz. İşlem, ekranda görünen ağaca uygulanır. Ağaçtaki bir düğüme tıklayınca anahtarı kutuya yazılır.${sek === "sil" && durum.secim.bst === "lab" ? " Başlangıç ağacı VI-c sonrasıdır (33 ve 75 eklenmiş)." : ""}</div><div class="err" id="bHata" role="alert" hidden></div>`;
+  const hata = m => { $("#bHata").textContent = m; $("#bHata").hidden = !m; };
+  const calis = (ks, kok, oynat = true) => {
+    hata("");
+    if (sek === "ekle" && adet(kok) + ks.length > 31) return hata("Ağaçta en fazla 31 düğüm olabilir. Ağacı sıfırlayın.");
+    yukle(bstAdimlari(kok, ks, sek), oynat);
+  };
+  const oku = () => { const p = $("#anahtar").value.split(/[\s,;]+/).filter(Boolean).map(Number);
+    if (!p.length || p.length > 12 || p.some(x => !Number.isInteger(x) || Math.abs(x) > 999)) { hata("En fazla 12 tam sayı yazın (-999 ile 999 arası)."); return null; } return p; };
+  const ekrandaki = () => adimlar[no].base;
+  $("#bCalis").onclick = () => { const k = oku(); if (k) calis(k, ekrandaki()); };
+  $("#anahtar").onkeydown = e => { if (e.key === "Enter") $("#bCalis").click(); };
+  $("#bSifir").onclick = () => calis(hazir[0][0], temel, false);
+  $("#extra").querySelectorAll("[data-h]").forEach(b => b.onclick = () => { const k = hazir[+b.dataset.h][0]; $("#anahtar").value = k.join(", "); calis(k, ekrandaki()); });
+  if ($("#bBos")) $("#bBos").onclick = () => { $("#anahtar").value = keys.join(", "); calis(keys, null); };
+  calis(hazir[0][0], temel, false);
+}
+$("#svg").addEventListener("click", e => { const g = e.target.closest(".node"), i = $("#anahtar"); if (g && i && durum.mod === "bst") i.value = g.dataset.k; });
+
+const LEJANT = {
+  gezinme: [["stack", "Yığında / kuyrukta"], ["done", "Ziyaret edildi (numara: sıra)"], ["gold", "Halka: şu anki düğüm"]],
+  kurma: [["stack", "Çağrısı süren kök"], ["new", "Yeni eklenen / değişen"]],
+  ifade: [["stack", "Yığında"], ["done", "Yazıldı / sonuç"], ["new", "Yeni veya işlenen"]],
+  bst: [["stack", "İzlenen yol"], ["done", "Bulundu"], ["new", "Yeni, successor veya yukarı çıkan"], ["del", "Silinecek"]],
+};
+function kurEkran() {
+  durdur(); const m = durum.mod;
+  [...$("#nav").children].forEach(b => b.setAttribute("aria-current", b.dataset.go === m));
+  $("#home").hidden = !!m; $("#bar").hidden = $("#lab").hidden = !m; $("#nav").hidden = !m;
+  if (!m) return;
+  const sek = durum.sek[m];
+  $("#tabs").innerHTML = MOD[m].sek.map(([v, a]) => `<button role="tab" aria-selected="${v === sek}" data-s="${v}">${a}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b => b.onclick = () => { durum.sek[m] = b.dataset.s; kurEkran(); });
+  srcCiz();
+  $("#legend").innerHTML = LEJANT[m].map(([c, a]) => { const v = c === "new" || c === "gold" ? ["--gold-soft", "--gold"] : [`--${c}`, `--${c}-line`]; return `<span><i style="background:var(${v[0]});border-color:var(${v[1]})"></i>${a}</span>`; }).join("");
+  $("#extra").hidden = true; $("#extra").innerHTML = "";
+  const kodYaz = k => $("#code").innerHTML = k.map(s => `<div>${esc(s)}</div>`).join("");
+  $("#bJump").textContent = m === "gezinme" ? "Sonraki ziyaret" : m === "ifade" ? "Sonraki sonuç" : m === "bst" ? "Sonraki işlem sonu" : sek === "belirsiz" ? "Sonraki ağaç" : "Sonraki düğüm";
+  $("#code").scrollTop = 0;
+  if (m === "gezinme") {
+    const a = seviyedenAgac(veri("agac"));
+    kodYaz(sek === "level" ? SEVIYE_KOD : GEZ[sek].kod); yukle(sek === "level" ? seviyeAdimlari(a) : gezinmeAdimlari(a, sek));
+  } else if (m === "kurma") {
+    $("#extra").hidden = false; $("#extra").innerHTML = `<div id="diziler" style="display:flex;flex-direction:column;gap:5px"></div>`;
+    if (sek === "belirsiz") { kodYaz(BELIRSIZ_KOD); yukle(belirsizlikAdimlari(seviyedenAgac(veri("belirsiz")))); }
+    else { const [x, y] = veri(sek); kodYaz(kurKod(sek)); yukle(kurmaAdimlari(dizileriCoz(x), dizileriCoz(y), sek)); }
+  } else if (m === "ifade") {
+    const e = ifadeCoz(veri("ifade")), md = durum.ifadeMod;
+    $("#extra").hidden = false;
+    $("#extra").innerHTML = `<div class="ops seg" role="group" aria-label="Çalışma biçimi">${[["yaz", "Ağaçtan ifadeyi yaz"], ["deger", "Stack ile değerlendir"], ["kur", "İfadeden ağaç kur"]].map(([v, a]) => `<button data-md="${v}" aria-pressed="${v === md}">${a}</button>`).join("")}</div><div id="diziler"></div>`;
+    $("#extra").querySelectorAll("[data-md]").forEach(b => b.onclick = () => { durum.ifadeMod = b.dataset.md; kurEkran(); });
+    $("#bJump").textContent = md === "yaz" ? "Sonraki sembol" : md === "kur" ? "Sonraki düğüm" : "Sonraki işlem";
+    if (md === "yaz") { kodYaz(YAZ_KOD[sek]); yukle(yazmaAdimlari(e, sek)); }
+    else { kodYaz(yiginKod(sek, md === "kur")); yukle(yiginAdimlari(e, sek, md === "kur")); }
+  } else { kodYaz(BST_KOD[sek]); bstEkran(); }
+}
+function git(m) { if (location.hash.slice(1) !== m) { try { history.replaceState(null, "", m ? "#" + m : location.pathname + location.search); } catch (e) {} } durum.mod = MOD[m] ? m : null; kurEkran(); }
+$("#nav").innerHTML = Object.entries(MOD).map(([k, v]) => `<button data-go="${k}">${v.ad}</button>`).join("");
+function kucuk(a, renk) {
+  const L = yerlesim(a); let s = "", g = "";
+  L.p.forEach(({ x, y, n }, id) => { [n.l, n.r].forEach(c => { if (c) { const q = L.p.get(c.id); s += `<line class="edge" x1="${x}" y1="${y}" x2="${q.x}" y2="${q.y}"/>`; } });
+    g += `<g class="node ${renk(n)}" transform="translate(${x} ${y})"><circle r="${R}"/><text>${n.k}</text></g>`; });
+  return `<svg viewBox="-30 -26 ${L.w + 60} ${L.h + 52}" aria-hidden="true">${s}${g}</svg>`;
+}
+$("#cards").innerHTML = Object.entries(MOD).map(([k, v]) => {
+  const resim = k === "gezinme" ? kucuk(seviyedenAgac("A, B, C, D, E, -, F"), n => "ABD".includes(n.k) ? "done" : "E" === n.k ? "stack" : "")
+    : k === "kurma" ? kucuk(seviyedenAgac("R, T, M, A, C, F"), n => n.k === "R" ? "new" : "TAC".includes(n.k) ? "stack" : "done")
+    : k === "ifade" ? kucuk(ifadeCoz("(8 - 2) * (3 + 1)").kok, n => n.k === "×" ? "new" : n.l ? "stack" : "")
+    : kucuk(bstKur([50, 30, 70, 20, 40, 60]), n => [50, 30, 40].includes(n.k) ? "stack" : "");
+  return `<button data-go="${k}"><em>${v.soru}</em><strong>${v.ad}</strong>${resim}<span>${v.acik}</span></button>`; }).join("");
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => git(b.dataset.go));
+addEventListener("hashchange", () => git(location.hash.slice(1)));
+git(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
