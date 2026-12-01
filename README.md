@@ -1,1 +1,0 @@
-# sureyakkus.github.io
